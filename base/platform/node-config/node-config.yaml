@@ -1,0 +1,55 @@
+# EKS Auto Mode — NodeClass and NodePool
+#
+# NodeClass (eks.amazonaws.com/v1): declares the EC2 node configuration.
+# Auto Mode uses this API instead of the standalone Karpenter EC2NodeClass.
+#
+# NodePool (karpenter.sh/v1): declares scheduling constraints and
+# disruption policy for nodes Karpenter provisions on behalf of Auto Mode.
+#
+# ${EKS_NODE_ROLE_NAME}, ${CLUSTER_NAME} resolved by Flux postBuild.substituteFrom
+# from the platform-vars ConfigMap.
+---
+apiVersion: eks.amazonaws.com/v1
+kind: NodeClass
+metadata:
+  name: default
+spec:
+  # Name (not ARN) of the EC2 instance role created in CDKTF.
+  role: "${EKS_NODE_ROLE_NAME}"
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "${CLUSTER_NAME}"
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: "${CLUSTER_NAME}"
+---
+apiVersion: karpenter.sh/v1
+kind: NodePool
+metadata:
+  name: default
+spec:
+  template:
+    spec:
+      nodeClassRef:
+        group: eks.amazonaws.com
+        kind: NodeClass
+        name: default
+      requirements:
+        - key: karpenter.sh/capacity-type
+          operator: In
+          values: ["on-demand"]
+        - key: kubernetes.io/arch
+          operator: In
+          values: ["amd64"]
+        - key: karpenter.k8s.aws/instance-category
+          operator: In
+          values: ["m", "c", "r"]
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["4"]
+  limits:
+    cpu: "100"
+    memory: 400Gi
+  disruption:
+    consolidationPolicy: WhenEmptyOrUnderutilized
+    consolidateAfter: 1m
