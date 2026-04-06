@@ -25,7 +25,9 @@ spec:
     remediation:
       retries: 3
   values:
-    installCRDs: true
+    crds:
+      enabled: true
+      keep: true
     serviceAccount:
       name: cert-manager-sa
       annotations:

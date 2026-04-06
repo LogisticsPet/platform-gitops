@@ -1,0 +1,16 @@
+# Flux controllers make only outbound connections (git clone, helm repo fetch,
+# image registry poll). No controller exposes an ingress endpoint that needs
+# to be reachable from other pods or external sources.
+# Deny all ingress to flux-system.
+#
+# Note: if GitHub webhook push notifications are added later (Receiver CRD),
+# the receiver port (default 9292) must be opened here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: flux-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
