@@ -1,0 +1,26 @@
+---
+# Attaches the IRSA annotation to the Crossplane AWS provider's ServiceAccount.
+# ${CROSSPLANE_ROLE_ARN} is resolved from platform-vars at reconcile time.
+apiVersion: pkg.crossplane.io/v1beta1
+kind: DeploymentRuntimeConfig
+metadata:
+  name: aws-irsa
+spec:
+  serviceAccountTemplate:
+    metadata:
+      annotations:
+        eks.amazonaws.com/role-arn: "${CROSSPLANE_ROLE_ARN}"
+        eks.amazonaws.com/sts-regional-endpoints: "true"
+
+---
+# Installs only the IAM sub-provider from the upbound provider family.
+# Focused provider keeps the footprint small — extend with additional
+# sub-providers (e.g. provider-aws-s3) only when needed.
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-iam
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-iam:v2.5.1
+  runtimeConfigRef:
+    name: aws-irsa

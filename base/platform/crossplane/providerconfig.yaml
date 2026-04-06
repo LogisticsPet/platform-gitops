@@ -1,0 +1,11 @@
+---
+# Instructs the provider to use IRSA for all AWS API calls.
+# Requires aws.upbound.io CRDs — installed by provider-aws-iam (platform-providers tier).
+# Lives in platform tier so it applies only after the provider package is healthy.
+apiVersion: aws.upbound.io/v1beta1
+kind: ProviderConfig
+metadata:
+  name: aws-provider-config
+spec:
+  credentials:
+    source: IRSA

@@ -1,0 +1,79 @@
+---
+# IRSA Role for cert-manager.
+# Role name includes ${ENV_PREFIX} so multiple environments in the same
+# AWS account have unique names: core-cert-manager-irsa, dev-cert-manager-irsa, etc.
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: "${ENV_PREFIX}-cert-manager-irsa"
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [{
+          "Effect": "Allow",
+          "Principal": { "Federated": "${OIDC_PROVIDER_ARN}" },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "${OIDC_PROVIDER_URL}:aud": "sts.amazonaws.com",
+              "${OIDC_PROVIDER_URL}:sub": "system:serviceaccount:cert-manager:cert-manager-sa"
+            }
+          }
+        }]
+      }
+    tags:
+      managed-by: crossplane
+      environment: "${ENV_PREFIX}"
+  providerConfigRef:
+    name: aws-provider-config
+
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Policy
+metadata:
+  name: "${ENV_PREFIX}-cert-manager-route53"
+spec:
+  forProvider:
+    description: "cert-manager Route53 DNS-01 — ${ENV_PREFIX}"
+    policy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": "route53:GetChange",
+            "Resource": "arn:aws:route53:::change/*"
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "route53:ChangeResourceRecordSets",
+              "route53:ListResourceRecordSets"
+            ],
+            "Resource": "${HOSTED_ZONE_ARN}"
+          },
+          {
+            "Effect": "Allow",
+            "Action": "route53:ListHostedZonesByName",
+            "Resource": "*"
+          }
+        ]
+      }
+  providerConfigRef:
+    name: aws-provider-config
+
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: "${ENV_PREFIX}-cert-manager-route53-attachment"
+spec:
+  forProvider:
+    policyArnRef:
+      name: "${ENV_PREFIX}-cert-manager-route53"
+    roleRef:
+      name: "${ENV_PREFIX}-cert-manager-irsa"
+  providerConfigRef:
+    name: aws-provider-config

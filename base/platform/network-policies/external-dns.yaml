@@ -1,0 +1,11 @@
+# external-dns has no admission webhook — deny all ingress.
+# It only makes outbound calls to Route53 and the kube-apiserver.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all-ingress
+  namespace: external-dns
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress

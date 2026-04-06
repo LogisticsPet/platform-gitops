@@ -1,0 +1,32 @@
+name: Security Scan
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  checkov:
+    name: checkov
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kustomize
+        uses: imranismail/setup-kustomize@v2
+        with:
+          kustomize-version: "5.4.3"
+
+      - name: Render manifests
+        run: kustomize build base/platform > /tmp/rendered.yaml
+
+      - name: Run checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          file: /tmp/rendered.yaml
+          framework: kubernetes
+          soft_fail: true
+          output_format: cli
+          skip_check: >-
+            CKV_K8S_8,CKV_K8S_9,CKV_K8S_10,CKV_K8S_11,CKV_K8S_14,CKV_K8S_35,CKV_K8S_43

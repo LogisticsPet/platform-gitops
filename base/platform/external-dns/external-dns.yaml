@@ -1,0 +1,47 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns
+  namespace: external-dns
+spec:
+  interval: 15m
+  dependsOn:
+    - name: crossplane
+      namespace: crossplane-system
+  chart:
+    spec:
+      chart: external-dns
+      version: "1.15.x"
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+        namespace: flux-system
+      interval: 1h
+  install:
+    createNamespace: true
+    remediation:
+      retries: 3
+  upgrade:
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: external-dns
+    provider: aws
+    policy: sync
+    aws:
+      region: "${AWS_REGION}"
+    serviceAccount:
+      name: external-dns-sa
+      annotations:
+        eks.amazonaws.com/role-arn: "arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ENV_PREFIX}-external-dns-irsa"
+        eks.amazonaws.com/sts-regional-endpoints: "true"
+    podDisruptionBudget:
+      enabled: true
+      minAvailable: 1
+    resources:
+      requests:
+        cpu: 25m
+        memory: 32Mi
+      limits:
+        cpu: 100m
+        memory: 64Mi
