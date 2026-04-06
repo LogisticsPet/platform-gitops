@@ -1,0 +1,27 @@
+# istio-system hosts two distinct workloads with different ingress needs:
+#
+#   istiod — mutating webhook (port 15017): kube-apiserver must reach it for
+#             automatic sidecar injection. Allow from all sources (EKS control
+#             plane has no fixed CIDR in the cluster VPC).
+#
+#   istio-ingress (gateway) — public NLB target (ports 80/443): receives
+#             internet traffic forwarded by the NLB.
+#
+# All other ingress is denied by this policy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress
+  namespace: istio-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - ports:
+        - port: 80
+          protocol: TCP
+        - port: 443
+          protocol: TCP
+        - port: 15017
+          protocol: TCP
