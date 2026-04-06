@@ -1,4 +1,4 @@
-# EKS Auto Mode — NodeClass and NodePool
+# EKS Auto Mode - NodeClass and NodePool
 #
 # NodeClass (eks.amazonaws.com/v1): declares the EC2 node configuration.
 # Auto Mode uses this API instead of the standalone Karpenter EC2NodeClass.
@@ -47,9 +47,17 @@ spec:
         - key: eks.amazonaws.com/instance-generation
           operator: Gt
           values: ["4"]
+        # Ensure minimum instance size for better stability
+        - key: eks.amazonaws.com/instance-size
+          operator: In
+          values: ["large", "xlarge", "2xlarge", "4xlarge"]
   limits:
     cpu: "100"
     memory: 400Gi
   disruption:
-    consolidationPolicy: WhenEmptyOrUnderutilized
-    consolidateAfter: 1m
+    # Much less aggressive - only consolidate when nodes are completely empty
+    consolidationPolicy: WhenEmpty
+    # Wait longer before consolidating to reduce disruptions
+    consolidateAfter: 15m
+    # Add expiration to prevent indefinite drift but make it longer for stability
+    expireAfter: 72h  # 3 days - balances security updates with stability
