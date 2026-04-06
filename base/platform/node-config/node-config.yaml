@@ -59,5 +59,3 @@ spec:
     consolidationPolicy: WhenEmpty
     # Wait longer before consolidating to reduce disruptions
     consolidateAfter: 15m
-    # Add expiration to prevent indefinite drift but make it longer for stability
-    expireAfter: 72h  # 3 days - balances security updates with stability
