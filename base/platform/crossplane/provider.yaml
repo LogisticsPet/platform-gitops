@@ -24,3 +24,26 @@ spec:
   package: xpkg.upbound.io/upbound/provider-aws-iam:v2.5.1
   runtimeConfigRef:
     name: aws-irsa
+
+---
+# S3 resources for platform observability storage (Loki object storage).
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-s3
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-s3:v2.5.1
+  runtimeConfigRef:
+    name: aws-irsa
+
+---
+# RDS resources — used by the IDP (Backstage) PostgreSQL database.
+# Adds rds.aws.upbound.io CRDs; managed via infra/idp/crossplane/rds.yaml.
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-rds
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-rds:v2.5.1
+  runtimeConfigRef:
+    name: aws-irsa

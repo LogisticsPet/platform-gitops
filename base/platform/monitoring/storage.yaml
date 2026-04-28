@@ -1,0 +1,15 @@
+apiVersion: s3.aws.upbound.io/v1beta1
+kind: Bucket
+metadata:
+  name: "${ENV_PREFIX}-loki-storage"
+spec:
+  forProvider:
+    region: "${AWS_REGION}"
+    forceDestroy: true
+    tags:
+      managed-by: crossplane
+      environment: "${ENV_PREFIX}"
+      workload: monitoring
+      component: loki
+  providerConfigRef:
+    name: aws-provider-config

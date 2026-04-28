@@ -10,3 +10,4 @@ resources:
   - crossplane.yaml
   - istio.yaml
   - flux.yaml
+  - monitoring.yaml

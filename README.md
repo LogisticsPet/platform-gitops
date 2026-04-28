@@ -9,34 +9,40 @@ Reconciled by [Flux CD](https://fluxcd.io/) v2 from EKS clusters provisioned via
 
 ```
 base/platform/          # Shared platform tools — all clusters reference this
-  crossplane/           # Crossplane + provider-aws-iam (IAM role factory)
+  crossplane/           # Crossplane + provider-aws-iam/s3/rds (IAM role factory)
   cert-manager/         # TLS certificates via Let's Encrypt ACME DNS-01
-  cert-manager-issuer/  # ClusterIssuer (ACME)
+  cert-manager-issuer/  # ClusterIssuer (ACME) — tier 4, post-platform
   external-dns/         # Route53 record sync
-  cluster-autoscaler/   # EC2 node scaling
-  aws-lb-controller/    # NLB provisioning
   istio/                # Service mesh (base + istiod + ingressgateway)
+  monitoring/           # kube-prometheus-stack + Loki (S3 backend)
+  node-config/          # EKS Auto Mode NodeClass + NodePool
   network-policies/     # Per-namespace NetworkPolicy (deny-all ingress baseline)
   kustomization.yaml    # Root — lists all tools above
 
 platforms/
-  core/                 # core EKS cluster
-    platform/           # → ../../../base/platform
-    apps/               # Workloads (namespaces = logical environments)
+  core/                 # core EKS cluster (5-tier Kustomization structure)
+    platform-bootstrap/ # → base/platform-bootstrap (Crossplane HelmRelease, tier 1)
+    platform-providers/ # → base/platform-providers (Crossplane providers, tier 2)
+    platform/           # → base/platform (all tools, tier 3)
+    platform-post/      # → base/platform-post (ClusterIssuer, tier 4)
+    apps/               # Workloads (namespaces = logical environments, tier 5)
   dev/
   test/
 ```
 
 ## How Flux uses this repo
 
-CDKTF creates two Flux `Kustomization` resources per cluster:
+CDKTF creates a `GitRepository` source and **five** `Kustomization` resources per cluster (the 5-tier bootstrap sequence):
 
-| Kustomization | Path | Purpose |
-|---|---|---|
-| `platform` | `platforms/{stage}/platform/` | Platform tools (cert-manager, Crossplane, etc.) |
-| `apps` | `platforms/{stage}/apps/` | Application workloads |
+| Tier | Kustomization | Path | Wait | Purpose |
+|---|---|---|---|---|
+| 1 | `platform-bootstrap` | `platforms/{stage}/platform-bootstrap/` | `true` | Crossplane HelmRelease only — applies on blank cluster |
+| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | Crossplane provider-aws-iam/s3/rds + DeploymentRuntimeConfig |
+| 3 | `platform` | `platforms/{stage}/platform/` | `true` | All platform tools (cert-manager, Istio, monitoring, …) |
+| 4 | `platform-post` | `platforms/{stage}/platform-post/` | `true` | CRD-dependent resources (cert-manager ClusterIssuer) |
+| 5 | `apps` | `platforms/{stage}/apps/` | `false` | Application workloads |
 
-Both use `postBuild.substituteFrom` referencing the `platform-vars` ConfigMap (injected by CDKTF at deploy time) to resolve `${VAR}` placeholders at reconcile time.
+All tiers use `postBuild.substituteFrom` referencing the `platform-vars` ConfigMap (injected by CDKTF at deploy time) to resolve `${VAR}` placeholders at reconcile time. A failure in any tier cascades downstream as `DependencyNotReady`.
 
 ## Platform variables
 
