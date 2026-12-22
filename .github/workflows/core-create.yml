@@ -31,6 +31,5 @@ jobs:
         run: bash bootstrap/create.sh
         env:
           ROOT_DOMAIN: ${{ secrets.ROOT_DOMAIN }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACME_EMAIL: ${{ secrets.ACME_EMAIL }}
           ACME_SERVER: ${{ secrets.ACME_SERVER }}

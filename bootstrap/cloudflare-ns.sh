@@ -1,16 +1,31 @@
 #!/usr/bin/env bash
 # Usage: cloudflare-ns.sh <domain> [nameserver...]
+#        cloudflare-ns.sh --check   (only checks the stored token)
 # Replaces the NS records of <domain> in the ROOT_DOMAIN zone.
 # With no nameservers it only removes them.
+# The API token is read from AWS Secrets Manager (logistics/cloudflare/api-token).
 set -euo pipefail
 
-: "${ROOT_DOMAIN:?}" "${CLOUDFLARE_API_TOKEN:?}"
+: "${ROOT_DOMAIN:?}"
 domain=$1
 shift
 
+token=$(aws secretsmanager get-secret-value --secret-id logistics/cloudflare/api-token \
+  --query SecretString --output text)
+# Catches a key/value (JSON) secret. It also keeps a multi-line value away from
+# add-mask, which would only mask its first line.
+if [[ ! $token =~ ^[A-Za-z0-9_-]+$ ]]; then
+  echo "logistics/cloudflare/api-token must hold only the token, stored as plaintext" >&2
+  exit 1
+fi
+[[ ${GITHUB_ACTIONS:-} != true ]] || echo "::add-mask::$token"
+[[ $domain != --check ]] || exit 0
+
 api=https://api.cloudflare.com/client/v4
 cf() {
-  curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"
+  # The header goes through stdin so that the token is not in the process list.
+  printf 'Authorization: Bearer %s\n' "$token" |
+    curl -fsS -H @- -H 'Content-Type: application/json' "$@"
 }
 
 zone=$(cf "$api/zones?name=$ROOT_DOMAIN" | jq -er '.result[0].id')

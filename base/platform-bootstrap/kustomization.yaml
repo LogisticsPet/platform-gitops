@@ -1,10 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Tier 1 — Crossplane Helm install only.
+# Tier 1 — Helm installs of Crossplane and External Secrets only.
 # Uses only Flux-native CRDs (HelmRepository, HelmRelease) so it can apply
 # unconditionally on a fresh cluster. Must become healthy before
-# platform-providers runs, so that pkg.crossplane.io CRDs exist.
+# platform-providers runs, so that pkg.crossplane.io and external-secrets.io
+# CRDs exist.
 resources:
   - namespace.yaml
   - ../platform/crossplane/sources.yaml
   - ../platform/crossplane/crossplane.yaml
+  - ../platform/external-secrets

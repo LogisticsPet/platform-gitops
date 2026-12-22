@@ -244,6 +244,86 @@ Resources:
       ServiceAccount: image-reflector-controller
       RoleArn: !GetAtt ImageReflectorRole.Arn
 
+  # External Secrets Operator reads AWS Secrets Manager with this role. Read only,
+  # and only these prefixes: logistics/platforms/* is deliberately not among them.
+  ExternalSecretsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: pods.eks.amazonaws.com}
+            Action: ["sts:AssumeRole", "sts:TagSession"]
+      Policies:
+        - PolicyName: read-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:ListSecretVersionIds
+                  - secretsmanager:GetResourcePolicy
+                Resource:
+                  - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:logistics/flux/*"
+                  - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:logistics/abstractions/*"
+                  - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:logistics/children/*"
+                  - !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:logistics/cloudflare/*"
+
+  ExternalSecretsPodIdentity:
+    Type: AWS::EKS::PodIdentityAssociation
+    Properties:
+      ClusterName: !Ref Cluster
+      Namespace: external-secrets
+      # Set in base/platform/external-secrets/external-secrets.yaml
+      ServiceAccount: external-secrets
+      RoleArn: !GetAtt ExternalSecretsRole.Arn
+
+  # The developer portal's secrets are read through a second role, assumed by External Secrets
+  # for the aws-secrets-manager-idp store only. Pod Identity session tags are passed on, hence
+  # sts:TagSession.
+  IdpSecretsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # Matched by ARN, not named as principal: IAM can reject a principal that was
+          # created seconds earlier.
+          - Effect: Allow
+            Principal: {AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"}
+            Action: ["sts:AssumeRole", "sts:TagSession"]
+            Condition:
+              ArnEquals:
+                aws:PrincipalArn: !GetAtt ExternalSecretsRole.Arn
+      Policies:
+        - PolicyName: read-idp-secrets
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:ListSecretVersionIds
+                  - secretsmanager:GetResourcePolicy
+                Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:logistics/idp/*"
+
+  # A separate resource, because the two roles refer to each other.
+  ExternalSecretsAssumeIdpRole:
+    Type: AWS::IAM::RolePolicy
+    Properties:
+      RoleName: !Ref ExternalSecretsRole
+      PolicyName: assume-idp-secrets
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ["sts:AssumeRole", "sts:TagSession"]
+            Resource: !GetAtt IdpSecretsRole.Arn
+
   # ── DNS ──────────────────────────────────────────────────────────────────
   # Delegated from Cloudflare by bootstrap/cloudflare-ns.sh.
   HostedZone:
@@ -262,6 +342,8 @@ Outputs:
     Value: !Ref Vpc
   OidcProviderArn:
     Value: !GetAtt OidcProvider.Arn
+  IdpSecretsRoleArn:
+    Value: !GetAtt IdpSecretsRole.Arn
   OidcIssuerUrl:
     Value: !GetAtt Cluster.OpenIdConnectIssuerUrl
   HostedZoneId:

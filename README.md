@@ -10,6 +10,8 @@ Reconciled by [Flux CD](https://fluxcd.io/) v2 from EKS clusters provisioned via
 ```
 base/platform/          # Shared platform tools — all clusters reference this
   crossplane/           # Crossplane 2.5 + crossplane-contrib AWS providers (IAM role factory)
+  external-secrets/     # External Secrets Operator — tier 1
+  external-secrets-store/ # ClusterSecretStore (AWS Secrets Manager) + Git deploy key — tier 2
   cert-manager/         # TLS certificates via Let's Encrypt ACME DNS-01
   cert-manager-issuer/  # ClusterIssuer (ACME) — tier 4, post-platform
   external-dns/         # Route53 record sync
@@ -21,8 +23,8 @@ base/platform/          # Shared platform tools — all clusters reference this
 
 platforms/
   core/                 # core EKS cluster (5-tier Kustomization structure)
-    platform-bootstrap/ # → base/platform-bootstrap (Crossplane HelmRelease, tier 1)
-    platform-providers/ # → base/platform-providers (Crossplane providers, tier 2)
+    platform-bootstrap/ # → base/platform-bootstrap (Crossplane and External Secrets HelmReleases, tier 1)
+    platform-providers/ # → base/platform-providers (Crossplane providers and the secret store, tier 2)
     platform/           # → base/platform (all tools, tier 3)
     platform-post/      # → base/platform-post (ClusterIssuer, tier 4)
     apps/               # Workloads (namespaces = logical environments, tier 5)
@@ -36,8 +38,8 @@ CDKTF creates a `GitRepository` source and **five** `Kustomization` resources pe
 
 | Tier | Kustomization | Path | Wait | Purpose |
 |---|---|---|---|---|
-| 1 | `platform-bootstrap` | `platforms/{stage}/platform-bootstrap/` | `true` | Crossplane HelmRelease only — applies on blank cluster |
-| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | AWS providers, DeploymentRuntimeConfig, activation policy |
+| 1 | `platform-bootstrap` | `platforms/{stage}/platform-bootstrap/` | `true` | Crossplane and External Secrets HelmReleases — applies on a blank cluster |
+| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | AWS providers, DeploymentRuntimeConfig, activation policy, secret store |
 | 3 | `platform` | `platforms/{stage}/platform/` | `true` | All platform tools (cert-manager, Istio, monitoring, …) |
 | 4 | `platform-post` | `platforms/{stage}/platform-post/` | `true` | CRD-dependent resources (cert-manager ClusterIssuer) |
 | 5 | `apps` | `platforms/{stage}/apps/` | `false` | Application workloads |
@@ -52,6 +54,8 @@ Values are set by CDKTF at cluster deploy time.
 | Variable | Example | Description |
 |---|---|---|
 | `ENV_PREFIX` | `core` | Stage prefix — used in all IRSA role names |
+| `DOMAIN` | `core.example.com` | The platform's DNS zone (`<stage>.ROOT_DOMAIN`), set by `bootstrap/create.sh` |
+| `IDP_SECRETS_ROLE_ARN` | `arn:aws:iam::123456789012:role/core-IdpSecretsRole-...` | Role behind the `aws-secrets-manager-idp` store |
 | `AWS_ACCOUNT_ID` | `044964284165` | AWS account |
 | `AWS_REGION` | `eu-central-1` | Cluster region |
 | `CLUSTER_NAME` | `core-eks` | EKS cluster name |
@@ -65,6 +69,13 @@ Values are set by CDKTF at cluster deploy time.
 | `CERT_ISSUER_NAME` | `core-acme-cert-issuer` | ClusterIssuer name |
 | `ACME_EMAIL` | `...` | Let's Encrypt registration email |
 | `ACME_SERVER` | `https://acme-v02...` | Let's Encrypt ACME directory URL |
+
+## Secrets
+
+AWS Secrets Manager is the only source of secrets. External Secrets Operator brings them into the
+cluster through the `ClusterSecretStore` `aws-secrets-manager`; never commit a `Secret` or create
+one by hand. The secrets have to be filled in before the platform is created: see
+[bootstrap/README.md](bootstrap/README.md#secrets).
 
 ## IRSA naming convention
 

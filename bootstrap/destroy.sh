@@ -4,7 +4,7 @@
 # Stops rather than deleting the stack if something is left. Safe to run again.
 set -euo pipefail
 
-: "${AWS_REGION:?}" "${ROOT_DOMAIN:?}" "${CLOUDFLARE_API_TOKEN:?}"
+: "${AWS_REGION:?}" "${ROOT_DOMAIN:?}"
 
 stage=core
 stack=$stage
@@ -61,10 +61,12 @@ cleanup_cluster() {
       xargs -r -I{} kubectl patch {} -n flux-system --type=merge -p '{"spec":{"suspend":true}}'
   fi
 
+  # External Secrets stays too: managed resources may need the Secrets it owns to be
+  # deleted, and uninstalling it removes its CRDs and with them those Secrets.
   echo "--- uninstalling Helm releases (Crossplane stays until its resources are gone)"
   if has_crd helmreleases.helm.toolkit.fluxcd.io; then
     kubectl get helmreleases.helm.toolkit.fluxcd.io -A -o json |
-      jq -r '.items[] | select(.metadata.name != "crossplane") | "\(.metadata.namespace) \(.metadata.name)"' |
+      jq -r '.items[] | select(.metadata.name != "crossplane" and .metadata.name != "external-secrets") | "\(.metadata.namespace) \(.metadata.name)"' |
       while read -r namespace name; do
         kubectl delete helmreleases.helm.toolkit.fluxcd.io "$name" -n "$namespace" --timeout=10m
       done
@@ -73,7 +75,7 @@ cleanup_cluster() {
   echo "--- removing remaining workloads, load balancers and volumes"
   local namespace
   for namespace in $(kubectl get namespaces -o json |
-    jq -r '.items[].metadata.name | select(test("^(kube-.*|flux-system|crossplane-system)$") | not)'); do
+    jq -r '.items[].metadata.name | select(test("^(kube-.*|flux-system|crossplane-system|external-secrets)$") | not)'); do
     kubectl delete deployments,statefulsets,ingresses,persistentvolumeclaims --all -n "$namespace" --timeout=10m
   done
   kubectl get services -A -o json |
@@ -125,6 +127,11 @@ if ! err=$(aws cloudformation describe-stacks --stack-name "$stack" 2>&1 >/dev/n
   echo "$err" >&2
   exit 1
 fi
+
+# The DNS delegation is removed near the end. Check that the token is there before
+# changing anything. Only the version id is output.
+aws secretsmanager get-secret-value --secret-id logistics/cloudflare/api-token \
+  --query VersionId --output text >/dev/null
 
 if err=$(aws eks describe-cluster --name "$cluster" 2>&1 >/dev/null); then
   cleanup_cluster

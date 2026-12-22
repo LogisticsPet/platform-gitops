@@ -1,0 +1,22 @@
+# Git deploy key for the flux-system GitRepository (platforms/*/flux/sync.yaml).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: flux-git-auth
+  namespace: flux-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  target:
+    name: flux-git-auth
+    # An entry removed in AWS must not take the working key with it.
+    deletionPolicy: Retain
+  data:
+    - secretKey: identity
+      remoteRef:
+        key: logistics/flux/ssh-private-key
+    - secretKey: known_hosts
+      remoteRef:
+        key: logistics/flux/ssh-known-hosts

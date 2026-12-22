@@ -21,6 +21,12 @@ jobs:
       - name: Build base/platform
         run: kustomize build base/platform
 
+      - name: Build base/platform/external-secrets
+        run: kustomize build base/platform/external-secrets
+
+      - name: Build base/platform/external-secrets-store
+        run: kustomize build base/platform/external-secrets-store
+
       - name: Build platforms/core/flux
         run: kustomize build platforms/core/flux
 

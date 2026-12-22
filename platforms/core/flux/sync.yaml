@@ -14,7 +14,7 @@ spec:
   secretRef:
     name: flux-git-auth
 ---
-# Tier 1: Crossplane Helm release only, applies on a blank cluster.
+# Tier 1: Crossplane and External Secrets Helm releases, applies on a blank cluster.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -35,7 +35,7 @@ spec:
       - kind: ConfigMap
         name: platform-vars
 ---
-# Tier 2: Crossplane providers. Waits until their CRDs are registered.
+# Tier 2: Crossplane providers and the secret store. Waits until their CRDs are registered.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
