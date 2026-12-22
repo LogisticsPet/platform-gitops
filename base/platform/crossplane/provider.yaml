@@ -1,40 +1,60 @@
 ---
-# Attaches the IRSA annotation to the Crossplane AWS provider's ServiceAccount.
-# ${CROSSPLANE_ROLE_ARN} is resolved from platform-vars at reconcile time.
+# Runs every AWS provider under one fixed ServiceAccount name. The EKS Pod Identity
+# association in bootstrap/core.yaml grants that account its IAM role.
 apiVersion: pkg.crossplane.io/v1beta1
 kind: DeploymentRuntimeConfig
 metadata:
-  name: aws-irsa
+  name: aws-pod-identity
 spec:
   serviceAccountTemplate:
     metadata:
-      annotations:
-        eks.amazonaws.com/role-arn: "${CROSSPLANE_ROLE_ARN}"
-        eks.amazonaws.com/sts-regional-endpoints: "true"
+      name: provider-aws
 
 ---
-# Installs only the IAM sub-provider from the upbound provider family.
-# Focused provider keeps the footprint small — extend with additional
-# sub-providers (e.g. provider-aws-s3) only when needed.
+# IAM and the family provider belong to crossplane-abstractions
+# (install/providers/providers.yaml). core needs IAM before that is installed, so
+# they are only seeded here: Flux creates them when missing and never updates them
+# again. Object names and versions must match that file. Upgrade them there.
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
-  name: provider-aws-iam
+  name: crossplane-contrib-provider-family-aws
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.upbound.io/upbound/provider-aws-iam:v2.5.1
+  package: xpkg.crossplane.io/crossplane-contrib/provider-family-aws:v2.10.0
   runtimeConfigRef:
-    name: aws-irsa
+    name: aws-pod-identity
 
 ---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: crossplane-contrib-provider-aws-iam
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-iam:v2.10.0
+  runtimeConfigRef:
+    name: aws-pod-identity
+
+---
+# S3 and RDS belong here. Keep them at the family provider's version. Their object
+# names are unchanged on purpose: renaming a Provider removes the old object, and
+# with it the CRDs.
 # S3 resources for platform observability storage (Loki object storage).
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
   name: provider-aws-s3
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.upbound.io/upbound/provider-aws-s3:v2.5.1
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.10.0
   runtimeConfigRef:
-    name: aws-irsa
+    name: aws-pod-identity
 
 ---
 # RDS resources — used by the IDP (Backstage) PostgreSQL database.
@@ -43,7 +63,9 @@ apiVersion: pkg.crossplane.io/v1
 kind: Provider
 metadata:
   name: provider-aws-rds
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.upbound.io/upbound/provider-aws-rds:v2.5.1
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-rds:v2.10.0
   runtimeConfigRef:
-    name: aws-irsa
+    name: aws-pod-identity

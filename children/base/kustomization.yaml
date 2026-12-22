@@ -1,0 +1,8 @@
+# What every child cluster reconciles (Platform spec.gitops.path).
+# Keep it cloud neutral: it runs unchanged on EKS and AKS, with no Crossplane on
+# the cluster. base/platform assumes AWS and Crossplane, so it is not reused here.
+# Cloud neutral tools land in this folder later.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - configmap.yaml

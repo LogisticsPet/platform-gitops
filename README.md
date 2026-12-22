@@ -9,7 +9,7 @@ Reconciled by [Flux CD](https://fluxcd.io/) v2 from EKS clusters provisioned via
 
 ```
 base/platform/          # Shared platform tools — all clusters reference this
-  crossplane/           # Crossplane + provider-aws-iam/s3/rds (IAM role factory)
+  crossplane/           # Crossplane 2.5 + crossplane-contrib AWS providers (IAM role factory)
   cert-manager/         # TLS certificates via Let's Encrypt ACME DNS-01
   cert-manager-issuer/  # ClusterIssuer (ACME) — tier 4, post-platform
   external-dns/         # Route53 record sync
@@ -37,7 +37,7 @@ CDKTF creates a `GitRepository` source and **five** `Kustomization` resources pe
 | Tier | Kustomization | Path | Wait | Purpose |
 |---|---|---|---|---|
 | 1 | `platform-bootstrap` | `platforms/{stage}/platform-bootstrap/` | `true` | Crossplane HelmRelease only — applies on blank cluster |
-| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | Crossplane provider-aws-iam/s3/rds + DeploymentRuntimeConfig |
+| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | AWS providers, DeploymentRuntimeConfig, activation policy |
 | 3 | `platform` | `platforms/{stage}/platform/` | `true` | All platform tools (cert-manager, Istio, monitoring, …) |
 | 4 | `platform-post` | `platforms/{stage}/platform-post/` | `true` | CRD-dependent resources (cert-manager ClusterIssuer) |
 | 5 | `apps` | `platforms/{stage}/apps/` | `false` | Application workloads |

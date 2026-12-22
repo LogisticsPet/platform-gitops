@@ -1,0 +1,8 @@
+# Placeholder, so there is something to reconcile and to check a new cluster by.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: child-base
+  namespace: flux-system
+data:
+  managed-by: flux

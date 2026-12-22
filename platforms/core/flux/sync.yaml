@@ -1,0 +1,130 @@
+---
+# Root of the GitOps tree. Applied once by bootstrap/create.sh, after `flux install`.
+# Flux does not manage this folder itself.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  url: ssh://git@github.com/LogisticsPet/gitops-seed
+  ref:
+    branch: main
+  secretRef:
+    name: flux-git-auth
+---
+# Tier 1: Crossplane Helm release only, applies on a blank cluster.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-bootstrap
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-bootstrap
+  prune: true
+  wait: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Tier 2: Crossplane providers. Waits until their CRDs are registered.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-providers
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-providers
+  # Never delete a Provider because a file changed: that removes its CRDs and the
+  # objects that manage cloud resources. Delete by hand.
+  prune: false
+  wait: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-bootstrap
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Tier 3: platform tools and their IAM resources.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform
+  prune: true
+  wait: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-providers
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Tier 4: resources that need CRDs installed by platform tools.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-post
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-post
+  prune: true
+  wait: true
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Tier 5: workloads.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/apps
+  prune: true
+  wait: false
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-post
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars

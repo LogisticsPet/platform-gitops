@@ -21,6 +21,9 @@ jobs:
       - name: Build base/platform
         run: kustomize build base/platform
 
+      - name: Build platforms/core/flux
+        run: kustomize build platforms/core/flux
+
       - name: Build platforms/core/platform
         run: kustomize build platforms/core/platform
 

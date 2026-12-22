@@ -2,7 +2,9 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # Tier 2 — Crossplane provider installation.
 # Requires pkg.crossplane.io CRDs (installed by platform-bootstrap).
-# Installs provider-aws-iam and registers iam.aws.upbound.io CRDs.
+# Installs the AWS providers and activates the kinds core uses, which registers
+# their CRDs (iam, s3 and rds .aws.upbound.io).
 # Must become healthy before platform runs so IAM resources pass dry-run.
 resources:
   - ../platform/crossplane/provider.yaml
+  - ../platform/crossplane/activation-policy.yaml
