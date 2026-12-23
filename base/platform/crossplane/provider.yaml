@@ -9,6 +9,18 @@ spec:
   serviceAccountTemplate:
     metadata:
       name: provider-aws
+  # Requests, so that the scheduler asks for enough nodes. Same values as platform-apis.
+  deploymentTemplate:
+    spec:
+      selector: {}
+      template:
+        spec:
+          containers:
+            - name: package-runtime
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 256Mi
 
 ---
 # IAM and the family provider belong to platform-apis
