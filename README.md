@@ -19,7 +19,7 @@ base/platform/            # Shared platform tools
   ecr/                    # core's image repository
   istio/                  # base, istiod, ingress gateway
   monitoring/             # kube-prometheus-stack, Loki (S3)
-  node-config/            # NodeClass, NodePool, StorageClass (EKS Auto Mode)
+  node-config/            # StorageClass (EKS Auto Mode; nodes come from its built-in pool)
   network-policies/
 platforms/core/           # One folder per Flux Kustomization, see below
 platforms/{dev,test}/     # Not wired to any cluster

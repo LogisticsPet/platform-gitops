@@ -20,7 +20,7 @@ spec:
               resources:
                 requests:
                   cpu: 25m
-                  memory: 256Mi
+                  memory: 640Mi
 
 ---
 # IAM and the family provider belong to platform-apis
