@@ -7,9 +7,10 @@ kind: Kustomization
 # All ${VAR} placeholders are resolved by Flux's postBuild.substituteFrom
 # from the platform-vars ConfigMap, which is environment-specific.
 resources:
-  - crossplane/providerconfig.yaml
+  - crossplane
   - node-config
   - cert-manager
   - external-dns
   - istio
+  - monitoring
   - network-policies

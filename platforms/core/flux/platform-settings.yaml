@@ -1,0 +1,9 @@
+# Non-secret settings that live in Git, read by the tiers through postBuild.substituteFrom.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: platform-settings
+  namespace: flux-system
+data:
+  CLOUDFLARE_ZONE_ID: "143f8702a275fa16abab564e7758820f"
+  ACME_EMAIL: platform@logisticsonline.nl

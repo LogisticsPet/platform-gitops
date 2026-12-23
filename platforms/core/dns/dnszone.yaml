@@ -1,0 +1,14 @@
+# core's zone, delegated from Cloudflare. The XRD rejects the name `core`.
+# ${quote} keeps an all-digit ID a string: kustomize drops the quotes before Flux substitutes.
+apiVersion: platform.logisticsonline.nl/v1alpha1
+kind: DNSZone
+metadata:
+  name: core-zone
+  namespace: platforms
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  provider: aws
+  region: "${AWS_REGION}"
+  zoneName: "${DOMAIN}"
+  parentZoneId: ${quote}${CLOUDFLARE_ZONE_ID}${quote}

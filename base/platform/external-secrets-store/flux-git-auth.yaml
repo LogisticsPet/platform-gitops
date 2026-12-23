@@ -1,0 +1,29 @@
+# GitHub App credentials for the flux-system and platform-apis GitRepositories (ADR-0005).
+# core-bootstrap creates the Secret first; External Secrets takes it over from here.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: flux-git-auth
+  namespace: flux-system
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  target:
+    name: flux-git-auth
+    creationPolicy: Owner
+    # An entry removed in AWS must not take the working key with it.
+    deletionPolicy: Retain
+    template:
+      data:
+        githubAppClientID: "{{ .clientID | trim }}"
+        githubAppPrivateKey: "{{ .privateKey }}"
+        githubAppInstallationOwner: LogisticsPet
+  data:
+    - secretKey: clientID
+      remoteRef:
+        key: logistics/flux/github-app-client-id
+    - secretKey: privateKey
+      remoteRef:
+        key: logistics/flux/github-app-private-key

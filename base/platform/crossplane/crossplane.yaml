@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: crossplane
-      version: "1.18.0"
+      version: "2.5.0"
       sourceRef:
         kind: HelmRepository
         name: crossplane
@@ -28,7 +28,11 @@ spec:
     resourcesCrossplane:
       limits:
         cpu: 500m
-        memory: 256Mi
+        memory: 1024Mi
       requests:
         cpu: 100m
-        memory: 128Mi
+        memory: 256Mi
+    provider:
+      # Do not activate every kind a provider ships. Activation policies list the
+      # kinds in use: activation-policy.yaml here, and platform-apis'.
+      defaultActivations: []

@@ -1,6 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-# Tier 4 — resources that require CRDs installed by platform tools.
-# Applied after platform Kustomization is healthy.
+# Tier 4: resources that require CRDs installed by platform tools, or the ID of the DNS zone
+# (HOSTED_ZONE_ID from the dns-vars ConfigMap). Applied after `platform` and `core-dns`.
 resources:
+  - ../platform/cert-manager/dns-policy.yaml
+  - ../platform/external-dns/dns-policy.yaml
   - ../platform/cert-manager-issuer

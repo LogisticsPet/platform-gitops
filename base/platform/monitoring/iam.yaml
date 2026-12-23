@@ -1,0 +1,77 @@
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Role
+metadata:
+  name: "${ENV_PREFIX}-loki-irsa"
+spec:
+  forProvider:
+    assumeRolePolicy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [{
+          "Effect": "Allow",
+          "Principal": { "Federated": "${OIDC_PROVIDER_ARN}" },
+          "Action": "sts:AssumeRoleWithWebIdentity",
+          "Condition": {
+            "StringEquals": {
+              "${OIDC_PROVIDER_URL}:aud": "sts.amazonaws.com",
+              "${OIDC_PROVIDER_URL}:sub": "system:serviceaccount:monitoring:loki"
+            }
+          }
+        }]
+      }
+    tags:
+      managed-by: crossplane
+      environment: "${ENV_PREFIX}"
+      workload: monitoring
+      component: loki
+  providerConfigRef:
+    name: aws-provider-config
+
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: Policy
+metadata:
+  name: "${ENV_PREFIX}-loki-storage"
+spec:
+  forProvider:
+    description: "Loki S3 access policy - ${ENV_PREFIX}"
+    policy: |
+      {
+        "Version": "2012-10-17",
+        "Statement": [
+          {
+            "Effect": "Allow",
+            "Action": [
+              "s3:ListBucket",
+              "s3:GetBucketLocation"
+            ],
+            "Resource": "arn:aws:s3:::${ENV_PREFIX}-loki-storage"
+          },
+          {
+            "Effect": "Allow",
+            "Action": [
+              "s3:PutObject",
+              "s3:GetObject",
+              "s3:DeleteObject"
+            ],
+            "Resource": "arn:aws:s3:::${ENV_PREFIX}-loki-storage/*"
+          }
+        ]
+      }
+  providerConfigRef:
+    name: aws-provider-config
+
+---
+apiVersion: iam.aws.upbound.io/v1beta1
+kind: RolePolicyAttachment
+metadata:
+  name: "${ENV_PREFIX}-loki-storage-attachment"
+spec:
+  forProvider:
+    policyArnRef:
+      name: "${ENV_PREFIX}-loki-storage"
+    roleRef:
+      name: "${ENV_PREFIX}-loki-irsa"
+  providerConfigRef:
+    name: aws-provider-config

@@ -1,0 +1,24 @@
+# Read by the Platform composition of platform-apis: settings of every child platform.
+# ${quote} keeps an all-digit ID a string: kustomize drops the quotes before Flux substitutes.
+apiVersion: apiextensions.crossplane.io/v1beta1
+kind: EnvironmentConfig
+metadata:
+  name: platform-defaults
+data:
+  # Child DNS zones are <platform>.<rootDomain>.
+  rootDomain: logisticsonline.nl
+  cloudflare:
+    zoneId: "${CLOUDFLARE_ZONE_ID}"
+  acme:
+    # Let's Encrypt staging: untrusted certificates, generous rate limits. Switch to
+    # https://acme-v02.api.letsencrypt.org/directory once a platform works.
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    email: "${ACME_EMAIL}"
+  # Region of the AWS Secrets Manager that holds every secret: the control plane's region.
+  secrets:
+    region: "${AWS_REGION}"
+  gitops:
+    url: https://github.com/LogisticsPet/platform-gitops
+    branch: main
+    # Secret in the Platform's namespace with the keys githubAppClientID, githubAppPrivateKey and githubAppInstallationOwner.
+    secretName: gitops-github-app

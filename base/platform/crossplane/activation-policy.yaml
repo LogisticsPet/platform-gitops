@@ -1,0 +1,18 @@
+---
+# The managed resource kinds core itself uses. A kind that no activation policy
+# lists has no CRD, so add it here before using it in a manifest.
+apiVersion: apiextensions.crossplane.io/v1alpha1
+kind: ManagedResourceActivationPolicy
+metadata:
+  name: platform-gitops
+spec:
+  activate:
+    # Tool IAM roles (base/platform/*/iam.yaml)
+    - roles.iam.aws.upbound.io
+    - policies.iam.aws.upbound.io
+    - rolepolicyattachments.iam.aws.upbound.io
+    # Loki storage (base/platform/monitoring/storage.yaml)
+    - buckets.s3.aws.upbound.io
+    # Backstage database (infra/idp/crossplane/rds.yaml)
+    - instances.rds.aws.upbound.io
+    - subnetgroups.rds.aws.upbound.io

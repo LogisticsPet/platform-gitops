@@ -1,0 +1,40 @@
+# Installs platform-apis. Its install/flux folder lives in the other repository, so a Flux
+# Kustomization applies it from there.
+#
+# The source is only seeded here, because Flux needs it to read that folder: Flux creates it when
+# missing and never updates it again. platform-apis owns it (install/flux/source.yaml).
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: platform-apis
+  namespace: flux-system
+  annotations:
+    kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  interval: 1m0s
+  url: https://github.com/LogisticsPet/platform-apis
+  provider: github
+  ref:
+    branch: main
+  secretRef:
+    name: flux-git-auth
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-apis-flux
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./install/flux
+  # Never prune: that would delete the tiers that hold Providers, XRDs and Platforms.
+  prune: false
+  timeout: 5m0s
+  sourceRef:
+    kind: GitRepository
+    name: platform-apis
+  # After the secret store, and after platform-defaults, which `fleet` needs.
+  dependsOn:
+    - name: platform-providers

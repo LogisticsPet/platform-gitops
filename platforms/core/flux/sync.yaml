@@ -1,0 +1,220 @@
+---
+# core-bootstrap creates the next two objects, identically. Change both places together.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 1m0s
+  url: https://github.com/LogisticsPet/platform-gitops
+  provider: github
+  ref:
+    branch: main
+  secretRef:
+    name: flux-git-auth
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: flux-system
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/flux
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+---
+# Tier 1: Crossplane and External Secrets Helm releases, applies on a blank cluster.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-bootstrap
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-bootstrap
+  prune: true
+  wait: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Tier 2: Crossplane providers and the secret store. Waits until their CRDs are registered.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-providers
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-providers
+  # Never delete a Provider because a file changed: that removes its CRDs and the
+  # objects that manage cloud resources. Delete by hand.
+  prune: false
+  wait: true
+  timeout: 15m0s
+  # Ready only once the Providers are healthy, not merely applied.
+  healthCheckExprs:
+    - apiVersion: pkg.crossplane.io/v1
+      kind: Provider
+      current: status.conditions.exists(c, c.type == 'Healthy' && c.status == 'True')
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-bootstrap
+  postBuild:
+    substitute:
+      quote: '"'
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+      - kind: ConfigMap
+        name: platform-settings
+---
+# Tier 3: platform tools and their IAM resources.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform
+  prune: true
+  wait: true
+  timeout: 15m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-providers
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Core's ECR repository. platform-apis declares the ECR provider and activates its kinds; the
+# ProviderConfig comes from the platform tier.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: core-ecr
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/ecr
+  prune: false
+  wait: true
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform
+    - name: platform-apis-providers
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+---
+# Core's DNS zone, and the copy of its ID into the dns-vars ConfigMap. Needs the DNSZone XRD, the
+# platforms namespace and the Cloudflare ProviderConfig from platform-apis.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: core-dns
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/dns
+  # Never delete the zone because a file changed.
+  prune: false
+  wait: true
+  timeout: 20m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-apis
+  healthCheckExprs:
+    - apiVersion: platform.logisticsonline.nl/v1alpha1
+      kind: DNSZone
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+    - apiVersion: kubernetes.m.crossplane.io/v1alpha1
+      kind: Object
+      current: status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+  postBuild:
+    substitute:
+      quote: '"'
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+      - kind: ConfigMap
+        name: platform-settings
+---
+# Tier 4: resources that need CRDs installed by platform tools, or the zone ID from core-dns.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-post
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/platform-post
+  prune: true
+  wait: true
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform
+    - name: core-dns
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars
+      - kind: ConfigMap
+        name: platform-settings
+      # Written in the cluster by core-dns. Required: without the zone ID nothing here is valid.
+      - kind: ConfigMap
+        name: dns-vars
+---
+# Tier 5: workloads.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: apps
+  namespace: flux-system
+spec:
+  interval: 5m0s
+  retryInterval: 1m0s
+  path: ./platforms/core/apps
+  prune: true
+  wait: false
+  timeout: 10m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  dependsOn:
+    - name: platform-post
+  postBuild:
+    substituteFrom:
+      - kind: ConfigMap
+        name: platform-vars

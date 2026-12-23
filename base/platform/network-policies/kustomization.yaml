@@ -8,5 +8,7 @@ resources:
   - cert-manager.yaml
   - external-dns.yaml
   - crossplane.yaml
+  - external-secrets.yaml
   - istio.yaml
   - flux.yaml
+  - monitoring.yaml

@@ -6,22 +6,22 @@
 # NodePool (karpenter.sh/v1): declares scheduling constraints and
 # disruption policy for nodes Karpenter provisions on behalf of Auto Mode.
 #
-# ${EKS_NODE_ROLE_NAME}, ${CLUSTER_NAME} resolved by Flux postBuild.substituteFrom
+# ${EKS_NODE_ROLE_NAME}, ${CLUSTER_NAME}, ${CLUSTER_SECURITY_GROUP_ID} resolved by Flux postBuild.substituteFrom
 # from the platform-vars ConfigMap.
 ---
 apiVersion: eks.amazonaws.com/v1
 kind: NodeClass
 metadata:
-  name: default
+  # Not `default`: EKS Auto Mode owns that name.
+  name: platform
 spec:
-  # Name (not ARN) of the EC2 instance role created in CDKTF.
+  # Name (not ARN) of the EC2 instance role created in core-bootstrap's core.yaml.
   role: "${EKS_NODE_ROLE_NAME}"
   subnetSelectorTerms:
     - tags:
         karpenter.sh/discovery: "${CLUSTER_NAME}"
   securityGroupSelectorTerms:
-    - tags:
-        karpenter.sh/discovery: "${CLUSTER_NAME}"
+    - id: "${CLUSTER_SECURITY_GROUP_ID}"
 ---
 apiVersion: karpenter.sh/v1
 kind: NodePool
@@ -33,7 +33,7 @@ spec:
       nodeClassRef:
         group: eks.amazonaws.com
         kind: NodeClass
-        name: default
+        name: platform
       requirements:
         - key: karpenter.sh/capacity-type
           operator: In
