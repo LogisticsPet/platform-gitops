@@ -108,9 +108,9 @@ spec:
       storage:
         type: s3
         bucketNames:
-          chunks: "${ENV_PREFIX}-loki-storage"
-          ruler: "${ENV_PREFIX}-loki-storage"
-          admin: "${ENV_PREFIX}-loki-storage"
+          chunks: "${ENV_PREFIX}-loki-storage-${AWS_ACCOUNT_ID}"
+          ruler: "${ENV_PREFIX}-loki-storage-${AWS_ACCOUNT_ID}"
+          admin: "${ENV_PREFIX}-loki-storage-${AWS_ACCOUNT_ID}"
         s3:
           region: "${AWS_REGION}"
           s3ForcePathStyle: false

@@ -2,6 +2,10 @@ apiVersion: s3.aws.upbound.io/v1beta1
 kind: Bucket
 metadata:
   name: "${ENV_PREFIX}-loki-storage"
+  annotations:
+    # S3 bucket names are shared by all AWS accounts, so the account ID makes this one unique. Only the
+    # external name carries it: renaming the resource would delete and recreate it.
+    crossplane.io/external-name: "${ENV_PREFIX}-loki-storage-${AWS_ACCOUNT_ID}"
 spec:
   forProvider:
     region: "${AWS_REGION}"
