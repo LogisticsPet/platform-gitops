@@ -12,9 +12,10 @@
 apiVersion: eks.amazonaws.com/v1
 kind: NodeClass
 metadata:
-  name: default
+  # Not `default`: EKS Auto Mode owns that name.
+  name: platform
 spec:
-  # Name (not ARN) of the EC2 instance role created in bootstrap/core.yaml.
+  # Name (not ARN) of the EC2 instance role created in core-bootstrap's core.yaml.
   role: "${EKS_NODE_ROLE_NAME}"
   subnetSelectorTerms:
     - tags:
@@ -32,7 +33,7 @@ spec:
       nodeClassRef:
         group: eks.amazonaws.com
         kind: NodeClass
-        name: default
+        name: platform
       requirements:
         - key: karpenter.sh/capacity-type
           operator: In

@@ -23,18 +23,37 @@ jobs:
           curl -sSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz \
             | tar -xz -C /usr/local/bin kubeconform
 
-      - name: Validate base/platform
+      - name: Validate all tiers
         run: |
-          kustomize build base/platform | kubeconform \
-            --strict \
-            --ignore-missing-schemas \
-            --kubernetes-version "1.31.0" \
-            --schema-location default
-
-      - name: Validate platforms/core
-        run: |
-          kustomize build platforms/core/platform | kubeconform \
-            --strict \
-            --ignore-missing-schemas \
-            --kubernetes-version "1.31.0" \
-            --schema-location default
+          set -o pipefail
+          for dir in \
+            base/platform \
+            base/platform/external-secrets \
+            base/platform/external-secrets-store \
+            base/platform/ecr \
+            platforms/core/flux \
+            platforms/core/platform-bootstrap \
+            platforms/core/platform-providers \
+            platforms/core/platform \
+            platforms/core/ecr \
+            platforms/core/dns \
+            platforms/core/platform-post \
+            platforms/core/apps \
+            platforms/dev/platform-bootstrap \
+            platforms/dev/platform-providers \
+            platforms/dev/platform \
+            platforms/dev/apps \
+            platforms/test/platform-bootstrap \
+            platforms/test/platform-providers \
+            platforms/test/platform \
+            platforms/test/apps \
+            fleet \
+            children/base
+          do
+            echo "--- $dir"
+            kustomize build --load-restrictor=LoadRestrictionsNone "$dir" | kubeconform \
+              --strict \
+              --ignore-missing-schemas \
+              --kubernetes-version "1.37.0" \
+              --schema-location default
+          done

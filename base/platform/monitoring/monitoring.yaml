@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: kube-prometheus-stack
-      version: "69.5.x"
+      version: "96.9.x"
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
@@ -54,11 +54,12 @@ spec:
       namespace: crossplane-system
   chart:
     spec:
+      # The community chart. grafana/loki stays with Grafana Labs for Enterprise Logs.
       chart: loki
-      version: "6.24.x"
+      version: "22.6.x"
       sourceRef:
         kind: HelmRepository
-        name: grafana
+        name: grafana-community
         namespace: flux-system
       interval: 1h
   install:
@@ -69,7 +70,7 @@ spec:
     remediation:
       retries: 3
   values:
-    deploymentMode: SingleBinary
+    deploymentMode: Monolithic
     singleBinary:
       replicas: 1
       resources:
@@ -104,8 +105,17 @@ spec:
             index:
               prefix: loki_index_
               period: 24h
-      storage_config:
-        aws:
+      storage:
+        type: s3
+        bucketNames:
+          chunks: "${ENV_PREFIX}-loki-storage"
+          ruler: "${ENV_PREFIX}-loki-storage"
+          admin: "${ENV_PREFIX}-loki-storage"
+        s3:
           region: "${AWS_REGION}"
-          bucketnames: "${ENV_PREFIX}-loki-storage"
-          s3forcepathstyle: false
+          s3ForcePathStyle: false
+    # The memcached caches request several GiB of memory each by default: too much here.
+    chunksCache:
+      enabled: false
+    resultsCache:
+      enabled: false

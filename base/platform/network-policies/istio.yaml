@@ -3,6 +3,7 @@
 #   istiod — mutating webhook (port 15017): kube-apiserver must reach it for
 #             automatic sidecar injection. Allow from all sources (EKS control
 #             plane has no fixed CIDR in the cluster VPC).
+#             Port 15012 (xDS and CA over TLS): sidecars and the gateway connect to it.
 #
 #   istio-ingress (gateway) — public NLB target (ports 80/443): receives
 #             internet traffic forwarded by the NLB.
@@ -22,6 +23,8 @@ spec:
         - port: 80
           protocol: TCP
         - port: 443
+          protocol: TCP
+        - port: 15012
           protocol: TCP
         - port: 15017
           protocol: TCP

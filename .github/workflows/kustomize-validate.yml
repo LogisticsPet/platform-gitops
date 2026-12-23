@@ -18,32 +18,34 @@ jobs:
         with:
           kustomize-version: "5.4.3"
 
-      - name: Build base/platform
-        run: kustomize build base/platform
-
-      - name: Build base/platform/external-secrets
-        run: kustomize build base/platform/external-secrets
-
-      - name: Build base/platform/external-secrets-store
-        run: kustomize build base/platform/external-secrets-store
-
-      - name: Build platforms/core/flux
-        run: kustomize build platforms/core/flux
-
-      - name: Build platforms/core/platform
-        run: kustomize build platforms/core/platform
-
-      - name: Build platforms/dev/platform
-        run: kustomize build platforms/dev/platform
-
-      - name: Build platforms/test/platform
-        run: kustomize build platforms/test/platform
-
-      - name: Build platforms/core/apps
-        run: kustomize build platforms/core/apps
-
-      - name: Build platforms/dev/apps
-        run: kustomize build platforms/dev/apps
-
-      - name: Build platforms/test/apps
-        run: kustomize build platforms/test/apps
+      # Every Flux tier. The load restrictor flag matches Flux, which allows references outside
+      # the folder.
+      - name: Build all tiers
+        run: |
+          for dir in \
+            base/platform \
+            base/platform/external-secrets \
+            base/platform/external-secrets-store \
+            base/platform/ecr \
+            platforms/core/flux \
+            platforms/core/platform-bootstrap \
+            platforms/core/platform-providers \
+            platforms/core/platform \
+            platforms/core/ecr \
+            platforms/core/dns \
+            platforms/core/platform-post \
+            platforms/core/apps \
+            platforms/dev/platform-bootstrap \
+            platforms/dev/platform-providers \
+            platforms/dev/platform \
+            platforms/dev/apps \
+            platforms/test/platform-bootstrap \
+            platforms/test/platform-providers \
+            platforms/test/platform \
+            platforms/test/apps \
+            fleet \
+            children/base
+          do
+            echo "--- $dir"
+            kustomize build --load-restrictor=LoadRestrictionsNone "$dir" >/dev/null
+          done

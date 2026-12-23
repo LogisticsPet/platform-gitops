@@ -1,0 +1,47 @@
+# Copies the zone ID of core-zone into the dns-vars ConfigMap, which platform-post substitutes.
+#
+# Two Objects on purpose. provider-kubernetes puts a finalizer on whatever an Object references.
+# Referencing the DNSZone directly would therefore block its deletion during Core destroy, so the
+# first Object only observes the zone and the second one references that Object.
+apiVersion: kubernetes.m.crossplane.io/v1alpha1
+kind: Object
+metadata:
+  name: core-zone-observed
+  namespace: platforms
+spec:
+  managementPolicies: [Observe]
+  forProvider:
+    manifest:
+      apiVersion: platform.logisticsonline.nl/v1alpha1
+      kind: DNSZone
+      metadata:
+        name: core-zone
+        namespace: platforms
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: in-cluster
+---
+apiVersion: kubernetes.m.crossplane.io/v1alpha1
+kind: Object
+metadata:
+  name: core-zone-id
+  namespace: platforms
+spec:
+  references:
+    - patchesFrom:
+        apiVersion: kubernetes.m.crossplane.io/v1alpha1
+        kind: Object
+        name: core-zone-observed
+        namespace: platforms
+        fieldPath: status.atProvider.manifest.status.zoneId
+      toFieldPath: spec.forProvider.manifest.data.HOSTED_ZONE_ID
+  forProvider:
+    manifest:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: dns-vars
+        namespace: flux-system
+  providerConfigRef:
+    kind: ClusterProviderConfig
+    name: in-cluster

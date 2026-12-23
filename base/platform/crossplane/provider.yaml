@@ -1,6 +1,6 @@
 ---
 # Runs every AWS provider under one fixed ServiceAccount name. The EKS Pod Identity
-# association in bootstrap/core.yaml grants that account its IAM role.
+# association in core-bootstrap's core.yaml grants that account its IAM role.
 apiVersion: pkg.crossplane.io/v1beta1
 kind: DeploymentRuntimeConfig
 metadata:
@@ -11,7 +11,7 @@ spec:
       name: provider-aws
 
 ---
-# IAM and the family provider belong to crossplane-abstractions
+# IAM and the family provider belong to platform-apis
 # (install/providers/providers.yaml). core needs IAM before that is installed, so
 # they are only seeded here: Flux creates them when missing and never updates them
 # again. Object names and versions must match that file. Upgrade them there.

@@ -1,101 +1,85 @@
-# gitops-seed
+# platform-gitops
 
-GitOps repository for the LogisticsPet platform infrastructure.
-Reconciled by [Flux CD](https://fluxcd.io/) v2 from EKS clusters provisioned via CDKTF.
+What [Flux](https://fluxcd.io/) keeps applying on `core`, the control plane cluster. Crossplane
+creates the cloud resources. `core` itself is created and destroyed from
+[core-bootstrap](https://github.com/LogisticsPet/core-bootstrap).
 
----
+A push to `main` changes the running cluster.
 
 ## Structure
 
 ```
-base/platform/          # Shared platform tools — all clusters reference this
-  crossplane/           # Crossplane 2.5 + crossplane-contrib AWS providers (IAM role factory)
-  external-secrets/     # External Secrets Operator — tier 1
-  external-secrets-store/ # ClusterSecretStore (AWS Secrets Manager) + Git deploy key — tier 2
-  cert-manager/         # TLS certificates via Let's Encrypt ACME DNS-01
-  cert-manager-issuer/  # ClusterIssuer (ACME) — tier 4, post-platform
-  external-dns/         # Route53 record sync
-  istio/                # Service mesh (base + istiod + ingressgateway)
-  monitoring/           # kube-prometheus-stack + Loki (S3 backend)
-  node-config/          # EKS Auto Mode NodeClass + NodePool
-  network-policies/     # Per-namespace NetworkPolicy (deny-all ingress baseline)
-  kustomization.yaml    # Root — lists all tools above
-
-platforms/
-  core/                 # core EKS cluster (5-tier Kustomization structure)
-    platform-bootstrap/ # → base/platform-bootstrap (Crossplane and External Secrets HelmReleases, tier 1)
-    platform-providers/ # → base/platform-providers (Crossplane providers and the secret store, tier 2)
-    platform/           # → base/platform (all tools, tier 3)
-    platform-post/      # → base/platform-post (ClusterIssuer, tier 4)
-    apps/               # Workloads (namespaces = logical environments, tier 5)
-  dev/
-  test/
+base/platform/            # Shared platform tools
+  crossplane/             # Crossplane, ProviderConfig, IAM/S3/RDS providers
+  external-secrets/       # External Secrets Operator
+  external-secrets-store/ # ClusterSecretStores and the Git credentials
+  cert-manager/           # TLS certificates (Let's Encrypt, DNS-01)
+  cert-manager-issuer/    # ClusterIssuer
+  external-dns/           # Route53 record sync
+  ecr/                    # core's image repository
+  istio/                  # base, istiod, ingress gateway
+  monitoring/             # kube-prometheus-stack, Loki (S3)
+  node-config/            # NodeClass, NodePool, StorageClass (EKS Auto Mode)
+  network-policies/
+platforms/core/           # One folder per Flux Kustomization, see below
+platforms/{dev,test}/     # Not wired to any cluster
+fleet/                    # One Platform resource per child cluster
+children/base/            # What child clusters reconcile
 ```
 
-## How Flux uses this repo
+## How Flux uses this repository
 
-CDKTF creates a `GitRepository` source and **five** `Kustomization` resources per cluster (the 5-tier bootstrap sequence):
+core-bootstrap creates the `GitRepository` and `Kustomization` `flux-system`, pointed at
+`platforms/core/flux/`, which declares both again and everything below.
 
-| Tier | Kustomization | Path | Wait | Purpose |
-|---|---|---|---|---|
-| 1 | `platform-bootstrap` | `platforms/{stage}/platform-bootstrap/` | `true` | Crossplane and External Secrets HelmReleases — applies on a blank cluster |
-| 2 | `platform-providers` | `platforms/{stage}/platform-providers/` | `true` | AWS providers, DeploymentRuntimeConfig, activation policy, secret store |
-| 3 | `platform` | `platforms/{stage}/platform/` | `true` | All platform tools (cert-manager, Istio, monitoring, …) |
-| 4 | `platform-post` | `platforms/{stage}/platform-post/` | `true` | CRD-dependent resources (cert-manager ClusterIssuer) |
-| 5 | `apps` | `platforms/{stage}/apps/` | `false` | Application workloads |
+| Kustomization | Path | After | Holds |
+|---|---|---|---|
+| `platform-bootstrap` | `platforms/core/platform-bootstrap/` | | Crossplane and External Secrets |
+| `platform-providers` | `platforms/core/platform-providers/` | `platform-bootstrap` | Providers (healthy), secret stores, `platform-defaults` |
+| `platform` | `platforms/core/platform/` | `platform-providers` | Platform tools and their IAM roles |
+| `core-ecr` | `platforms/core/ecr/` | `platform`, `platform-apis-providers` | ECR repository |
+| `core-dns` | `platforms/core/dns/` | `platform-apis` | `DNSZone` `core-zone` (`platform.logisticsonline.nl`), `dns-vars` |
+| `platform-post` | `platforms/core/platform-post/` | `platform`, `core-dns` | Route53 policies, `ClusterIssuer` |
+| `apps` | `platforms/core/apps/` | `platform-post` | Workloads |
 
-All tiers use `postBuild.substituteFrom` referencing the `platform-vars` ConfigMap (injected by CDKTF at deploy time) to resolve `${VAR}` placeholders at reconcile time. A failure in any tier cascades downstream as `DependencyNotReady`.
+[platform-apis](https://github.com/LogisticsPet/platform-apis) is a second repository.
+`platform-apis-flux` (after `platform-providers`) applies its `install/flux/` folder, which adds
+`platform-apis-providers`, `platform-apis-config`, `platform-apis` and `fleet`.
 
-## Platform variables
+## Variables
 
-All `${VAR}` placeholders in manifests are resolved by Flux from the `platform-vars` ConfigMap in `flux-system`.
-Values are set by CDKTF at cluster deploy time.
+Flux replaces `${VAR}` placeholders from these ConfigMaps in `flux-system`.
 
-| Variable | Example | Description |
+| ConfigMap | Written by | Variables |
 |---|---|---|
-| `ENV_PREFIX` | `core` | Stage prefix — used in all IRSA role names |
-| `DOMAIN` | `core.example.com` | The platform's DNS zone (`<stage>.ROOT_DOMAIN`), set by `bootstrap/create.sh` |
-| `IDP_SECRETS_ROLE_ARN` | `arn:aws:iam::123456789012:role/core-IdpSecretsRole-...` | Role behind the `aws-secrets-manager-idp` store |
-| `AWS_ACCOUNT_ID` | `044964284165` | AWS account |
-| `AWS_REGION` | `eu-central-1` | Cluster region |
-| `CLUSTER_NAME` | `core-eks` | EKS cluster name |
-| `OIDC_PROVIDER_ARN` | `arn:aws:iam::...` | EKS OIDC provider ARN |
-| `OIDC_PROVIDER_URL` | `oidc.eks...` | EKS OIDC provider URL (no `https://`) |
-| `CROSSPLANE_ROLE_ARN` | `arn:aws:iam::...` | Crossplane bootstrap IRSA role |
-| `FLUX_IMAGE_ROLE_ARN` | `arn:aws:iam::...` | Flux image-reflector IRSA role |
-| `VPC_ID` | `vpc-...` | VPC ID |
-| `HOSTED_ZONE_ID` | `Z...` | Route53 hosted zone ID |
-| `HOSTED_ZONE_ARN` | `arn:aws:route53:::...` | Route53 hosted zone ARN |
-| `CERT_ISSUER_NAME` | `core-acme-cert-issuer` | ClusterIssuer name |
-| `ACME_EMAIL` | `...` | Let's Encrypt registration email |
-| `ACME_SERVER` | `https://acme-v02...` | Let's Encrypt ACME directory URL |
+| `platform-vars` | core-bootstrap `create.sh` | `ENV_PREFIX`, `DOMAIN`, `AWS_ACCOUNT_ID`, `AWS_REGION`, `CLUSTER_NAME`, `CLUSTER_SECURITY_GROUP_ID`, `EKS_NODE_ROLE_NAME`, `VPC_ID`, `OIDC_PROVIDER_ARN`, `OIDC_PROVIDER_URL`, `IDP_SECRETS_ROLE_ARN`, `CERT_ISSUER_NAME`, `ACME_SERVER` |
+| `platform-settings` | Git (`platforms/core/flux/`) | `CLOUDFLARE_ZONE_ID`, `ACME_EMAIL` |
+| `dns-vars` | Crossplane, from the zone's status | `HOSTED_ZONE_ID` |
+
+kustomize drops quotes around a placeholder. Where a value could be all digits, write
+`${quote}${VAR}${quote}` and set `quote: '"'` in the Kustomization's `postBuild.substitute`.
+
+## Before the first create
+
+- In `platforms/core/flux/platform-settings.yaml`, set the Cloudflare zone ID and the ACME email. The zone ID cannot be changed on an
+  existing `DNSZone`: with a wrong value, delete `core-zone` and let Flux create it again.
 
 ## Secrets
 
-AWS Secrets Manager is the only source of secrets. External Secrets Operator brings them into the
-cluster through the `ClusterSecretStore` `aws-secrets-manager`; never commit a `Secret` or create
-one by hand. The secrets have to be filled in before the platform is created: see
-[bootstrap/README.md](bootstrap/README.md#secrets).
+AWS Secrets Manager is the only source. External Secrets Operator reads it; never commit a `Secret`.
+Flux authenticates to GitHub as a GitHub App: `flux-git-auth` comes from
+`logistics/flux/github-app-client-id` and `github-app-private-key`. The entries are described in
+core-bootstrap.
 
-## IRSA naming convention
+## IAM
 
-All tool IAM roles follow the pattern `${ENV_PREFIX}-{tool}-irsa` and are created by Crossplane via `Role`/`Policy`/`RolePolicyAttachment` CRDs in `base/platform/{tool}/iam.yaml`.
-ARNs are constructed in HelmRelease values as `arn:aws:iam::${AWS_ACCOUNT_ID}:role/${ENV_PREFIX}-{tool}-irsa`.
-No hardcoded ARNs anywhere in this repo.
+Tool roles are named `${ENV_PREFIX}-{tool}-irsa` and created by Crossplane from
+`base/platform/{tool}/iam.yaml`. Policies that need the zone ID are in `dns-policy.yaml` and applied
+by `platform-post`.
 
-## Adding a new platform tool
+## Adding a platform tool
 
-1. Create `base/platform/{tool}/` with:
-   - `kustomization.yaml`
-   - `sources.yaml` (HelmRepository)
-   - `{tool}.yaml` (HelmRelease)
-   - `iam.yaml` (Crossplane `Role` + `Policy` + `RolePolicyAttachment`)
-2. Add `- {tool}` to `base/platform/kustomization.yaml`
-
-No CDKTF changes required unless the tool needs a bootstrap IRSA role (only Flux image-reflector and Crossplane qualify).
-
-## Adding a new platform (EKS cluster)
-
-1. Create `platforms/{name}/platform/kustomization.yaml` pointing to `../../../base/platform`
-2. Create `platforms/{name}/apps/kustomization.yaml`
-3. Instantiate `CorePlatform` in the CDKTF stack with `stage: '{name}'`
+1. Create `base/platform/{tool}/` with `kustomization.yaml`, `sources.yaml`, `{tool}.yaml` and, if it
+   calls AWS, `iam.yaml`.
+2. Add it to `base/platform/kustomization.yaml` and add a NetworkPolicy under `network-policies/`.
+3. A new managed resource kind needs an entry in `base/platform/crossplane/activation-policy.yaml`.

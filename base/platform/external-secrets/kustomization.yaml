@@ -1,7 +1,6 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 # External Secrets Operator. Part of tier 1 (platform-bootstrap).
-# bootstrap/create.sh also applies this folder once, before Flux can pull the repo.
 resources:
   - namespace.yaml
   - sources.yaml

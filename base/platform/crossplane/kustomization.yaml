@@ -1,6 +1,6 @@
+# Tier 3 part only. The Helm release (sources.yaml, crossplane.yaml) belongs to
+# base/platform-bootstrap, providers and activation to base/platform-providers.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - sources.yaml
-  - crossplane.yaml
   - providerconfig.yaml

@@ -6,8 +6,8 @@ control plane on AWS or Azure.
 The control plane's Flux Kustomization for this folder must set `prune: false`,
 so that removing or renaming a file never destroys a cluster.
 
-The `platforms` namespace and the git auth Secret have to exist on the control
-plane already. Neither is kept in this repo.
+The `platforms` namespace and the `gitops-github-app` Secret come from
+`platform-apis`; the `platform-defaults` settings are in `platforms/core/platform-providers/`.
 
 ## Add a platform
 
@@ -29,7 +29,7 @@ plane already. Neither is kept in this repo.
 2. Add the file to `resources` in `kustomization.yaml`, commit and push.
 
 The name is 2 to 20 characters (lower case letters, digits, hyphens) and cannot
-be `core`. `provider`, `region` and `cidr` are immutable.
+be `core` or `platform`. `provider`, `region` and `cidr` are immutable.
 
 ## Delete a platform
 

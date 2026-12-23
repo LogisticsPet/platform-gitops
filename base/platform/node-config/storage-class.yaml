@@ -1,0 +1,15 @@
+# Default StorageClass. EKS Auto Mode ships the EBS driver but no class for it, so without this
+# the PersistentVolumeClaims of Grafana and Loki stay Pending.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: auto-ebs-gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.eks.amazonaws.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+parameters:
+  type: gp3
+  encrypted: "true"
