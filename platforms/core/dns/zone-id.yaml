@@ -34,7 +34,8 @@ spec:
         name: core-zone-observed
         namespace: platforms
         fieldPath: status.atProvider.manifest.status.zoneId
-      toFieldPath: spec.forProvider.manifest.data.HOSTED_ZONE_ID
+      # Relative to this Object's manifest, not to the Object.
+      toFieldPath: data.HOSTED_ZONE_ID
   forProvider:
     manifest:
       apiVersion: v1
