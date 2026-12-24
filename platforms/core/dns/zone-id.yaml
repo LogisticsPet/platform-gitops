@@ -10,6 +10,8 @@ metadata:
   namespace: platforms
 spec:
   managementPolicies: [Observe]
+  # The zone gets its ID after it is first read. Without a watch the next read is 10 minutes later.
+  watch: true
   forProvider:
     manifest:
       apiVersion: platform.logisticsonline.nl/v1alpha1
