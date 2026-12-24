@@ -20,7 +20,7 @@ Plan: `../../documentation/docs/infrastructure/adr-implementation-plan.md`. Bran
 - IAM and family providers are only seeded here (`ssa: IfNotPresent`); upgrade them in `platform-apis`. S3 and RDS
   providers belong here.
 - Secrets: AWS Secrets Manager through `ExternalSecret` only (ADR-0003).
-- `${VAR}` values come from `platform-vars` (core-bootstrap `create.sh`), `platform-settings` (Git) and `dns-vars`
+- `${VAR}` values come from `platform-vars` (core-bootstrap **Core create** workflow), `platform-settings` (Git) and `dns-vars`
   (written in the cluster); add a variable at its source before using it.
 - Tool roles are `${ENV_PREFIX}-{tool}-irsa`; scope IAM resources to ARNs.
 
