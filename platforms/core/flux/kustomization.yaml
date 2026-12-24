@@ -1,4 +1,4 @@
-# The root of the GitOps tree. core-bootstrap creates the flux-system GitRepository and
+# The root of the GitOps tree. cloud-bootstrap creates the flux-system GitRepository and
 # Kustomization; from then on Flux manages them, and everything else, from this folder.
 # The root has no postBuild, so nothing here may use ${VAR}.
 apiVersion: kustomize.config.k8s.io/v1beta1

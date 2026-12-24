@@ -1,5 +1,5 @@
 ---
-# core-bootstrap creates the next two objects, identically. Change both places together.
+# cloud-bootstrap creates the next two objects, identically. Change both places together.
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -101,31 +101,6 @@ spec:
     name: flux-system
   dependsOn:
     - name: platform-providers
-  postBuild:
-    substituteFrom:
-      - kind: ConfigMap
-        name: platform-vars
----
-# Core's ECR repository. platform-apis declares the ECR provider and activates its kinds; the
-# ProviderConfig comes from the platform tier.
-apiVersion: kustomize.toolkit.fluxcd.io/v1
-kind: Kustomization
-metadata:
-  name: core-ecr
-  namespace: flux-system
-spec:
-  interval: 5m0s
-  retryInterval: 1m0s
-  path: ./platforms/core/ecr
-  prune: false
-  wait: true
-  timeout: 10m0s
-  sourceRef:
-    kind: GitRepository
-    name: flux-system
-  dependsOn:
-    - name: platform
-    - name: platform-apis-providers
   postBuild:
     substituteFrom:
       - kind: ConfigMap

@@ -10,7 +10,7 @@ First run the Flux skill `gitops-skills:gitops-repo-audit` (schemas, deprecated 
 `gitops-skills:gitops-knowledge` for questions about Flux fields. If the plugin is missing, say so and continue.
 
 Check:
-- Every `${VAR}` comes from `platform-vars` (`../core-bootstrap/.github/workflows/core-create.yml`), `platform-settings` or `dns-vars`,
+- Every `${VAR}` comes from `platform-vars` (`../cloud-bootstrap/.github/workflows/core-create.yml`), `platform-settings` or `dns-vars`,
   and the Kustomization that applies the file lists that ConfigMap.
 - Nothing renamed or removed under a pruning Kustomization would delete a cloud resource, Provider or CRD.
 - New managed kinds are activated; their provider is installed in an earlier tier than their use.

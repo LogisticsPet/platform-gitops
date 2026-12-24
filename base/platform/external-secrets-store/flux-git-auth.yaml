@@ -1,5 +1,5 @@
 # GitHub App credentials for the flux-system and platform-apis GitRepositories (ADR-0005).
-# core-bootstrap creates the Secret first; External Secrets takes it over from here.
+# cloud-bootstrap creates the Secret first; External Secrets takes it over from here.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:

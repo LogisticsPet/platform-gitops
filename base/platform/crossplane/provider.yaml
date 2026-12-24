@@ -1,6 +1,6 @@
 ---
 # Runs every AWS provider under one fixed ServiceAccount name. The EKS Pod Identity
-# association in core-bootstrap's core.yaml grants that account its IAM role.
+# association in cloud-bootstrap's core.yaml grants that account its IAM role.
 apiVersion: pkg.crossplane.io/v1beta1
 kind: DeploymentRuntimeConfig
 metadata:

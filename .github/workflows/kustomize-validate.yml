@@ -26,12 +26,10 @@ jobs:
             base/platform \
             base/platform/external-secrets \
             base/platform/external-secrets-store \
-            base/platform/ecr \
             platforms/core/flux \
             platforms/core/platform-bootstrap \
             platforms/core/platform-providers \
             platforms/core/platform \
-            platforms/core/ecr \
             platforms/core/dns \
             platforms/core/platform-post \
             platforms/core/apps \
