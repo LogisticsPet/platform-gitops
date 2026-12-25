@@ -17,6 +17,9 @@ data:
   # Region of the AWS Secrets Manager that holds every secret: the control plane's region.
   secrets:
     region: "${AWS_REGION}"
+  # Crossplane may only create IAM roles with this boundary (cloud-bootstrap).
+  iam:
+    permissionsBoundary: "arn:aws:iam::${AWS_ACCOUNT_ID}:policy/logistics-workload-boundary"
   gitops:
     url: https://github.com/LogisticsPet/platform-gitops
     branch: main

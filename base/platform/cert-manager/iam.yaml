@@ -8,6 +8,8 @@ metadata:
   name: "${ENV_PREFIX}-cert-manager-irsa"
 spec:
   forProvider:
+    # Required: Crossplane may only create roles with this boundary (cloud-bootstrap)
+    permissionsBoundary: "arn:aws:iam::${AWS_ACCOUNT_ID}:policy/logistics-workload-boundary"
     assumeRolePolicy: |
       {
         "Version": "2012-10-17",
