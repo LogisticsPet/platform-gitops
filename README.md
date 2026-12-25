@@ -10,7 +10,7 @@ A push to `main` changes the running cluster.
 
 ```
 base/platform/            # Shared platform tools
-  crossplane/             # Crossplane, ProviderConfig, IAM/S3/RDS providers
+  crossplane/             # Crossplane, ProviderConfig, IAM/S3 providers
   external-secrets/       # External Secrets Operator
   external-secrets-store/ # ClusterSecretStores and the Git credentials
   cert-manager/           # TLS certificates (Let's Encrypt, DNS-01)
@@ -50,7 +50,7 @@ Flux replaces `${VAR}` placeholders from these ConfigMaps in `flux-system`.
 
 | ConfigMap | Written by | Variables |
 |---|---|---|
-| `platform-vars` | cloud-bootstrap **Core create** workflow | `ENV_PREFIX`, `DOMAIN`, `AWS_ACCOUNT_ID`, `AWS_REGION`, `CLUSTER_NAME`, `CLUSTER_SECURITY_GROUP_ID`, `EKS_NODE_ROLE_NAME`, `VPC_ID`, `OIDC_PROVIDER_ARN`, `OIDC_PROVIDER_URL`, `IDP_SECRETS_ROLE_ARN`, `CERT_ISSUER_NAME`, `ACME_SERVER` |
+| `platform-vars` | cloud-bootstrap **Core create** workflow | `ENV_PREFIX`, `DOMAIN`, `AWS_ACCOUNT_ID`, `AWS_REGION`, `CLUSTER_NAME`, `CLUSTER_SECURITY_GROUP_ID`, `EKS_NODE_ROLE_NAME`, `VPC_ID`, `OIDC_PROVIDER_ARN`, `OIDC_PROVIDER_URL`, `CERT_ISSUER_NAME`, `ACME_SERVER` |
 | `platform-settings` | Git (`platforms/core/flux/`) | `CLOUDFLARE_ZONE_ID`, `ACME_EMAIL` |
 | `dns-vars` | Crossplane, from the zone's status | `HOSTED_ZONE_ID` |
 

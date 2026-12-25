@@ -4,7 +4,7 @@ kind: Kustomization
 # Requires pkg.crossplane.io and external-secrets.io CRDs (installed by
 # platform-bootstrap).
 # Installs the AWS providers and activates the kinds core uses, which registers
-# their CRDs (iam, s3 and rds .aws.upbound.io).
+# their CRDs (iam and s3 .aws.upbound.io).
 # Must become healthy before platform runs so IAM resources pass dry-run.
 resources:
   - ../platform/crossplane/provider.yaml

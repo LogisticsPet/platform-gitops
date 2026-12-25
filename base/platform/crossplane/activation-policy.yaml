@@ -13,6 +13,3 @@ spec:
     - rolepolicyattachments.iam.aws.upbound.io
     # Loki storage (base/platform/monitoring/storage.yaml)
     - buckets.s3.aws.upbound.io
-    # Backstage database (infra/idp/crossplane/rds.yaml)
-    - instances.rds.aws.upbound.io
-    - subnetgroups.rds.aws.upbound.io
