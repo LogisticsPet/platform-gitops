@@ -8,7 +8,7 @@ spec:
   chart:
     spec:
       chart: kube-prometheus-stack
-      version: "96.9.x"
+      version: "96.9.5"
       sourceRef:
         kind: HelmRepository
         name: prometheus-community
@@ -56,7 +56,7 @@ spec:
     spec:
       # The community chart. grafana/loki stays with Grafana Labs for Enterprise Logs.
       chart: loki
-      version: "22.6.x"
+      version: "22.6.1"
       sourceRef:
         kind: HelmRepository
         name: grafana-community

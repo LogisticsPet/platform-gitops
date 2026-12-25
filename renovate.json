@@ -2,6 +2,21 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "helpers:pinGitHubActionDigests",
+    "group:all"
+  ],
+  "minimumReleaseAge": "3 days",
+  "flux": {
+    "managerFilePatterns": ["/^(base|platforms|children)/.+\\.ya?ml$/"]
+  },
+  "crossplane": {
+    "managerFilePatterns": ["/^(base|platforms)/.+\\.ya?ml$/"]
+  },
+  "packageRules": [
+    {
+      "description": "Crossplane registries publish no release date, which would hold updates back for ever",
+      "matchPackageNames": ["/^xpkg\\./"],
+      "minimumReleaseAge": null
+    }
   ]
 }
