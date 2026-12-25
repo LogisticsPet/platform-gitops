@@ -1,4 +1,5 @@
 # One Platform resource per file, applied to the control plane.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-resources: []
+resources:
+  - verify.yaml
