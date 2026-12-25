@@ -53,9 +53,9 @@ spec:
     name: aws-pod-identity
 
 ---
-# S3 and RDS belong here. Keep them at the family provider's version. Their object
-# names are unchanged on purpose: renaming a Provider removes the old object, and
-# with it the CRDs.
+# S3 belongs here. Keep it at the family provider's version. Its object name is
+# unchanged on purpose: renaming a Provider removes the old object, and with it
+# the CRDs.
 # S3 resources for platform observability storage (Loki object storage).
 apiVersion: pkg.crossplane.io/v1
 kind: Provider
@@ -65,19 +65,5 @@ metadata:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   package: xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.10.0
-  runtimeConfigRef:
-    name: aws-pod-identity
-
----
-# RDS resources — used by the IDP (Backstage) PostgreSQL database.
-# Adds rds.aws.upbound.io CRDs; managed via infra/idp/crossplane/rds.yaml.
-apiVersion: pkg.crossplane.io/v1
-kind: Provider
-metadata:
-  name: provider-aws-rds
-  annotations:
-    kustomize.toolkit.fluxcd.io/prune: disabled
-spec:
-  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-rds:v2.10.0
   runtimeConfigRef:
     name: aws-pod-identity

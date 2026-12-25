@@ -17,8 +17,8 @@ Plan: `../../documentation/docs/infrastructure/adr-implementation-plan.md`. Bran
 - `flux`, `platform-providers`, `core-dns`, `fleet` and Providers are never pruned.
 - Tool IAM stays on cluster-scoped `*.aws.upbound.io` kinds. Moving a file to `*.m.upbound.io` deletes the cloud resource.
 - A new managed kind needs an entry in `crossplane/activation-policy.yaml`.
-- IAM and family providers are only seeded here (`ssa: IfNotPresent`); upgrade them in `platform-apis`. S3 and RDS
-  providers belong here.
+- IAM and family providers are only seeded here (`ssa: IfNotPresent`); upgrade them in `platform-apis`. The S3
+  provider belongs here.
 - Secrets: AWS Secrets Manager through `ExternalSecret` only (ADR-0003).
 - `${VAR}` values come from `platform-vars` (cloud-bootstrap **Core create** workflow), `platform-settings` (Git) and `dns-vars`
   (written in the cluster); add a variable at its source before using it.
