@@ -10,7 +10,7 @@ spec:
   chart:
     spec:
       chart: base
-      version: "1.32.x"
+      version: "1.32.2"
       sourceRef:
         kind: HelmRepository
         name: istio
@@ -37,7 +37,7 @@ spec:
   chart:
     spec:
       chart: istiod
-      version: "1.32.x"
+      version: "1.32.2"
       sourceRef:
         kind: HelmRepository
         name: istio

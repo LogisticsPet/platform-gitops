@@ -35,7 +35,7 @@ metadata:
     kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.crossplane.io/crossplane-contrib/provider-family-aws:v2.10.0
+  package: xpkg.crossplane.io/crossplane-contrib/provider-family-aws:v2.11.0
   runtimeConfigRef:
     name: aws-pod-identity
 
@@ -48,7 +48,7 @@ metadata:
     kustomize.toolkit.fluxcd.io/ssa: IfNotPresent
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-iam:v2.10.0
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-iam:v2.11.0
   runtimeConfigRef:
     name: aws-pod-identity
 
@@ -64,6 +64,6 @@ metadata:
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
-  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.10.0
+  package: xpkg.crossplane.io/crossplane-contrib/provider-aws-s3:v2.11.0
   runtimeConfigRef:
     name: aws-pod-identity
